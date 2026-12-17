@@ -63,7 +63,7 @@ const postCollection = defineCollection({
   }),
 });
 
-const effectDirectionEnum = z.enum(['positivo', 'negativo', 'neutro']);
+const effectDirectionEnum = z.enum(['positivo', 'negativo', 'neutro', 'nulo', 'misto']);
 const effectStrengthEnum = z.enum(['fraco', 'moderado', 'forte', 'indeterminado']);
 const implementationComplexityEnum = z.enum(['simples', 'moderada', 'complexa', 'nao-informado']);
 const costLevelEnum = z.enum(['baixo', 'medio', 'alto', 'sem-informacao', 'variavel']);
@@ -77,6 +77,7 @@ const oqfCollection = defineCollection({
     interventions: z.array(
       z.object({
         status: z.string(),
+        version: z.number().int().positive().optional(),
         name: z.string(),
         resultado: z.string(),
         effectDirection: effectDirectionEnum,

@@ -21,6 +21,8 @@ const effectBaseLabels = {
   positivo: 'Positivo',
   negativo: 'Negativo',
   neutro: 'Neutro/misto',
+  nulo: 'Nulo',
+  misto: 'Misto',
 } as const;
 
 const effectStrengthLabels = {
@@ -49,6 +51,18 @@ const effectCirclePalette = {
     forte: 'bg-slate-600',
     indeterminado: 'bg-slate-400',
   },
+  nulo: {
+    fraco: 'bg-slate-400',
+    moderado: 'bg-slate-500',
+    forte: 'bg-slate-600',
+    indeterminado: 'bg-slate-400',
+  },
+  misto: {
+    fraco: 'bg-amber-300',
+    moderado: 'bg-amber-500',
+    forte: 'bg-amber-700',
+    indeterminado: 'bg-amber-400',
+  },
 } as const;
 
 const defaultEffectCircle = 'bg-slate-400';
@@ -57,7 +71,7 @@ const indicatorBaseClass = 'mt-1 flex-none h-4 w-4 rounded-full';
 
 const getEffectLabel = (direction: string, strength: string) => {
   const base = effectBaseLabels[direction as keyof typeof effectBaseLabels] ?? 'Indeterminado';
-  if (direction === 'neutro' || strength === 'indeterminado') {
+  if (direction === 'neutro' || direction === 'nulo' || direction === 'misto' || strength === 'indeterminado') {
     return base;
   }
   const strengthLabel = effectStrengthLabels[strength as keyof typeof effectStrengthLabels];
@@ -117,6 +131,15 @@ const formatDimensions = (items?: string[]) =>
   items && items.length > 0 ? items.join(', ') : 'Sem informação';
 
 const hasText = (value?: string) => Boolean(value && value.trim().length > 0);
+
+// Intervenções com mais de uma versão (mesma intervenção e resultado) mostram a versão na tabela
+const versionKey = (item: { name: string; resultado: string }) => `${item.name}||${item.resultado}`;
+const versionCounts = interventions.reduce<Record<string, number>>((acc, item) => {
+  const key = versionKey(item);
+  acc[key] = (acc[key] ?? 0) + 1;
+  return acc;
+}, {});
+const hasMultipleVersions = (item: { name: string; resultado: string }) => versionCounts[versionKey(item)] > 1;
 ---
 
 <Layout metadata={metadata}>
@@ -194,6 +217,11 @@ const hasText = (value?: string) => Boolean(value && value.trim().length > 0);
                         aria-expanded="false"
                       >
                         {intervention.name}
+                        {hasMultipleVersions(intervention) && (
+                          <span class="ml-2 inline-block rounded bg-gray-200 dark:bg-gray-600 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:text-gray-200 align-middle">
+                            Versão {intervention.version ?? 1}
+                          </span>
+                        )}
                       </button>
                     </td>
                     <td class="p-4 align-top">
@@ -262,6 +290,10 @@ const hasText = (value?: string) => Boolean(value && value.trim().length > 0);
                               <div>
                                 <span class="font-semibold">Status:</span>
                                 <span class="ml-1">{intervention.status}</span>
+                              </div>
+                              <div>
+                                <span class="font-semibold">Versão:</span>
+                                <span class="ml-1">{intervention.version ?? 1}</span>
                               </div>
                               <div>
                                 <span class="font-semibold">Dimensão:</span>
@@ -364,7 +396,7 @@ const hasText = (value?: string) => Boolean(value && value.trim().length > 0);
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">O que é?</h2>
           <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
-            O <span class="text-accent font-bold">OQF</span> é um <span class="italic">hub</span> de evidências que, como outros no <a href="https://coalizaopelasevidencias.org.br/" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Brasil</a> e no <a href="https://www.gov.uk/guidance/what-works-network" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">mundo</a>, visa melhorar a forma como governos e outras organizações do setor privado e da sociedade civil criam, partilham e utilizam evidências de alta qualidade na tomada de decisões.
+            O <a href="https://preprints.scielo.org/index.php/scielo/preprint/view/17986" class="text-decoration-underline text-accent font-bold" target="_blank" rel="noopener noreferrer">OQF</a> é um <span class="italic">hub</span> de evidências que, como outros no <a href="https://coalizaopelasevidencias.org.br/" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Brasil</a> e no <a href="https://www.gov.uk/guidance/what-works-network" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">mundo</a>, visa melhorar a forma como governos e outras organizações do setor privado e da sociedade civil criam, partilham e utilizam evidências de alta qualidade na tomada de decisões.
           </p> <br>
           <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
             A partir de sólido conhecimento teórico e metodológico no âmbito do <span class="text-accent font-bold">MAPE</span> (Laboratório de Monitoramento e Avaliação de Políticas e Eleições do IESP-UERJ), sistematizamos evidências em diversas áreas de políticas públicas para determinar quais tipos de intervenções são mais eficientes em termos de resultados, e como podemos responder questões candentes no debate público.
@@ -444,6 +476,28 @@ const hasText = (value?: string) => Boolean(value && value.trim().length > 0);
           <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
             <a href="mailto:mape@iesp.uerj.br" class="text-decoration-underline text-accent">mape@iesp.uerj.br</a>
           </p>
+        </div>
+      </div>
+
+      <!-- Na imprensa -->
+      <div class="mb-12" id="imprensa">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">Na imprensa</h2>
+          <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
+            Desde o surgimento do projeto, várias das avaliações que realizamos foram divulgadas em espaços de mídia.
+          </p><br>
+          <p class="text-gray-700 dark:text-gray-300 leading-relaxed">
+            Abaixo destacamos os seguintes textos:
+          </p><br>
+          <ul class="list-disc pl-6 space-y-2 text-gray-700 dark:text-gray-300">
+            <li>O que funciona? Uma proposta de metodologia para sintetizar evidências e avaliar políticas públicas (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2025/11/07/o-que-funciona-uma-proposta-de-metodologia-para-sintetizar-evidencias-e-avaliar-politicas-publicas" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>A proibição do uso de celulares em escolas melhora o desempenho dos estudantes? (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2025/11/26/a-proibicao-do-uso-de-celulares-em-escolas-melhora-o-desempenho-dos-estudantes" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>Proinfa: os efeitos da política de incentivo às energias renováveis no Brasil (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2025/12/10/proinfa-os-efeitos-da-politica-de-incentivo-as-energias-renovaveis-no-brasil" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>Políticas habitacionais aumentam a polarização local? (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2026/07/13/politicas-habitacionais-aumentam-a-polarizacao-local" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>Facilitadores e barreiras à implementação da PrEP no Brasil para a população LGBTQIA+ (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2026/08/24/facilitadores-e-barreiras-a-implementacao-da-prep-no-brasil-para-a-populacao-lgbtqia" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>Programa Bolsa Verde: síntese de evidências (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2026/09/24/programa-bolsa-verde-sintese-de-evidencias" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+            <li>Disque 100 no acolhimento à população LGBTQIA+ (<a href="https://pp.nexojornal.com.br/ponto-de-vista/2026/10/07/disque-100-no-acolhimento-a-populacao-lgbtqia" class="text-decoration-underline text-accent" target="_blank" rel="noopener noreferrer">Nexo</a> Políticas Públicas)</li>
+          </ul>
         </div>
       </div>
 
